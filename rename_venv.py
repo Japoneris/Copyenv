@@ -146,6 +146,62 @@ def validate_venv(venv_path: Path) -> bool:
     return all(f.exists() for f in required_files)
 
 
+
+@app.command()
+def copy(
+    source: Path = typer.Argument(..., help="Current path of the virtual environment"),
+    destination: Path = typer.Argument(..., help="New path for the virtual environment"),
+    force: bool = typer.Option(False, "--force", "-f", help="Overwrite destination if it exists"),
+):
+    """
+    Move a virtual environment to a new location.
+
+    This will physically move the venv directory and update all internal paths.
+    """
+    source = source.resolve()
+    destination = destination.resolve()
+
+    if not source.exists():
+        typer.echo(f"Error: Source path does not exist: {source}", err=True)
+        raise typer.Exit(1)
+
+    if not validate_venv(source):
+        typer.echo(f"Error: {source} does not appear to be a valid virtual environment", err=True)
+        raise typer.Exit(1)
+
+    if destination.exists():
+        if force:
+            typer.echo(f"Removing existing destination: {destination}")
+            shutil.rmtree(destination)
+        else:
+            typer.echo(f"Error: Destination already exists: {destination}", err=True)
+            typer.echo("Use --force to overwrite", err=True)
+            raise typer.Exit(1)
+
+    old_path = str(source)
+    new_path = str(destination)
+
+    typer.echo(f"Copying venv from {old_path} to {new_path}...")
+
+    # Move the directory
+    shutil.copytree(str(source), str(destination))
+
+    # Update all paths
+    typer.echo("Updating pyvenv.cfg...")
+    update_pyvenv_cfg(destination, old_path, new_path)
+
+    typer.echo("Updating activation scripts...")
+    activate_count = update_activate_scripts(destination, old_path, new_path)
+    typer.echo(f"  Updated {activate_count} activation script(s)")
+
+    typer.echo("Updating script shebangs...")
+    shebang_count = update_script_shebangs(destination, old_path, new_path)
+    typer.echo(f"  Updated {shebang_count} script(s)")
+
+    typer.echo(f"\nVirtual environment successfully moved to: {destination}")
+    typer.echo(f"Activate with: source {destination / 'bin' / 'activate'}")
+
+
 @app.command()
 def move(
     source: Path = typer.Argument(..., help="Current path of the virtual environment"),

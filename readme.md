@@ -1,5 +1,12 @@
+# Rename or Move Virtual Environments
+
 This tool will help you to rename/move python virtual environment.
 If you already moved your venv and is broken, this tool will help you fix the dependencies.
+
+This is helpful when you have:
+
+- a large set of heavy libraries (for instance, `transformers` lib + extra, with only cpu support, I have a venv of approx`1.5GB`, )
+- Low network connectivity (copy an existing env)
 
 ## Installation
 
@@ -45,3 +52,10 @@ When you create a Python venv, absolute paths are hardcoded in several files:
 
 This tool updates all these paths when moving or fixing a venv.
 
+
+# TODO
+
+This tool has mostly been vibecoded.
+First functionnality (`move`) is functional.
+
+The rest needs to be checked and refined.
